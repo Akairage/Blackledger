@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BlackLedger Trading Journal</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary">
+        <div class="brand">
+          <div class="brand-mark">BL</div>
+          <div>
+            <strong>BlackLedger</strong>
+            <span>Advanced Trade Journal</span>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Workspace">
+          <button class="nav-item active" data-view="dashboard">Command</button>
+          <button class="nav-item" data-view="capture">Capture</button>
+          <button class="nav-item" data-view="analytics">Analytics</button>
+          <button class="nav-item" data-view="accounts">Accounts</button>
+          <button class="nav-item" data-view="playbooks">Playbooks</button>
+          <button class="nav-item" data-view="ideas">Ideas</button>
+          <button class="nav-item" data-view="psychology">Psychology</button>
+          <button class="nav-item" data-view="notifications">Alerts</button>
+          <button class="nav-item" data-view="ai">AI</button>
+          <button class="nav-item" data-view="templates">Templates</button>
+          <button class="nav-item" data-view="review">Review</button>
+          <button class="nav-item" data-view="vault">Data Vault</button>
+          <button class="nav-item" data-view="settings">Settings</button>
+        </nav>
+
+        <div class="sidebar-card">
+          <span class="eyebrow">Active Mode</span>
+          <select id="modeSelect" class="field-input"></select>
+          <p id="modeDescriptor" class="microcopy"></p>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <span class="eyebrow">Local Desk</span>
+            <h1 id="viewTitle">Command Dashboard</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="segmented base-switch" id="baseSwitch">
+              <button class="active" data-base="trading">Trading Desk</button>
+              <button data-base="daily">Daily Journal</button>
+            </div>
+            <select id="dashAccountSelect" class="field-input" style="height:36px;width:auto;min-width:140px;" title="Dashboard account"></select>
+            <button class="icon-btn" id="loadSampleBtn" title="Load sample data">Sample</button>
+            <button class="primary-btn" data-view-target="capture">New Trade</button>
+          </div>
+        </header>
+
+        <section id="dashboard" class="view active">
+          <div id="accountStatsBar" class="account-stats-bar"></div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="dashboard-grid">
+            <section class="panel wide">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Equity Curve</span>
+                  <h2>Net P/L Trajectory</h2>
+                </div>
+                <span id="curveStatus" class="status-pill">Local</span>
+              </div>
+              <canvas id="equityCanvas" width="900" height="280"></canvas>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Risk Monitor</span>
+                  <h2>Kill-Switch State</h2>
+                </div>
+              </div>
+              <div id="riskMonitor" class="risk-list"></div>
+            </section>
+
+            <section class="panel wide">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Blotter</span>
+                  <h2>Recent Executions</h2>
+                </div>
+                <div class="segmented" id="modeFilters"></div>
+              </div>
+              <div class="blotter-controls">
+                <input id="blotterSearch" type="text" placeholder="Search symbol…" />
+                <select id="blotterDirection">
+                  <option value="">All Directions</option>
+                  <option value="Long">Long</option>
+                  <option value="Short">Short</option>
+                  <option value="Neutral">Neutral</option>
+                </select>
+                <input id="blotterDateFrom" type="date" title="From date" />
+                <input id="blotterDateTo" type="date" title="To date" />
+                <button class="secondary-btn" id="blotterClearFilters" style="min-height:32px;padding:0 10px;font-size:12px;">Clear</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-sort="date">Date</th>
+                      <th>Mode</th>
+                      <th data-sort="symbol">Symbol</th>
+                      <th data-sort="direction">Dir</th>
+                      <th>Setup</th>
+                      <th data-sort="netPnl">Net P/L</th>
+                      <th data-sort="realizedR">R</th>
+                      <th data-sort="processScore">Process</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tradeRows"></tbody>
+                </table>
+              </div>
+              <div class="pagination">
+                <span id="blotterCount">–</span>
+                <div class="pagination-btns" id="blotterPages"></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="capture" class="view">
+          <form id="tradeForm" class="capture-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Execution Ticket</span>
+                  <h2>Trade Capture</h2>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label>Market Mode<select name="marketMode" id="tradeMode"></select></label>
+                <label>Symbol<input name="symbol" required placeholder="NQ, AAPL, EURUSD" /></label>
+                <label>Direction<select name="direction"><option>Long</option><option>Short</option><option>Neutral</option></select></label>
+                <label>Date<input name="date" type="date" required /></label>
+                <label>Session<input name="session" placeholder="London, NY AM, Asia" /></label>
+                <label>Account<input name="account" placeholder="Main / Prop / Backtest" /></label>
+                <label>Entry<input name="entryPrice" type="number" step="0.0001" required /></label>
+                <label>Exit<input name="exitPrice" type="number" step="0.0001" required /></label>
+                <label>Stop<input name="stopPrice" type="number" step="0.0001" required /></label>
+                <label>Target<input name="targetPrice" type="number" step="0.0001" /></label>
+                <label>Quantity<input name="quantity" type="number" step="0.0001" value="1" required /></label>
+                <label>Fees<input name="fees" type="number" step="0.01" value="0" /></label>
+                <label>Trade Outcome<select name="tradeOutcome"><option value="">— Select —</option><option value="Profit">Profit</option><option value="Loss">Loss</option><option value="SL">SL Hit</option><option value="TSL">TSL Triggered</option><option value="Exited">Manually Exited</option><option value="BE">Breakeven</option></select></label>
+                <label>Gross P&amp;L<input name="grossPnlManual" type="number" step="0.01" placeholder="Actual $ made/lost" /></label>
+                <label>MAE<input name="mae" type="number" step="0.01" placeholder="Max adverse" /></label>
+                <label>MFE<input name="mfe" type="number" step="0.01" placeholder="Max favorable" /></label>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Mode-Specific Variables</span>
+                  <h2 id="modeFieldsTitle">Context Matrix</h2>
+                </div>
+              </div>
+              <div id="modeFields" class="form-grid"></div>
+            </section>
+
+            <section class="panel wide">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Process Narrative</span>
+                  <h2>Thesis, Management, Lesson</h2>
+                </div>
+              </div>
+              <div class="form-grid text-grid">
+                <label>Playbook<select name="setupId" id="setupSelect"></select></label>
+                <label>Tags<input name="tags" placeholder="liquidity sweep, vwap reclaim" /></label>
+                <label>Mistake Tags<input name="mistakeTags" placeholder="FOMO, late entry, widened stop" /></label>
+                <label>Emotion<select name="emotion"><option>Neutral</option><option>Confident</option><option>Anxious</option><option>FOMO</option><option>Revenge</option><option>Hesitant</option></select></label>
+                <label>Discipline Grade<select name="discipline"><option>A</option><option>B</option><option>C</option><option>D</option><option>F</option></select></label>
+                <label>Checklist Completion %<input name="checklistScore" type="number" min="0" max="100" value="80" /></label>
+                <label class="full">Thesis<textarea name="thesis" placeholder="Primary thesis, catalyst, volatility regime, and invalidation logic"></textarea></label>
+                <label class="full">Execution Narrative<textarea name="executionNarrative" placeholder="Entry quality, slippage, liquidity event, order-flow read"></textarea></label>
+                <label class="full">Management Narrative<textarea name="managementNarrative" placeholder="Scaling, stop movement, exit efficiency, rule adherence"></textarea></label>
+                <label class="full">Lesson<textarea name="lesson" placeholder="One behavioral or technical lesson to carry forward"></textarea></label>
+                <label class="full">Trade Images<input id="tradeImages" type="file" accept="image/*" multiple /></label>
+              </div>
+              <div class="form-actions">
+                <button type="reset" class="secondary-btn">Reset</button>
+                <button type="submit" class="primary-btn">Log Trade</button>
+              </div>
+            </section>
+          </form>
+        </section>
+
+        <section id="analytics" class="view">
+          <div class="analytics-grid">
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Expectancy</span><h2>Edge Decomposition</h2></div></div>
+              <div id="expectancyPanel" class="metric-stack"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Distribution</span><h2>R-Multiple Profile</h2></div></div>
+              <div id="rDistribution" class="bars"></div>
+            </section>
+            <section class="panel wide">
+              <div class="panel-header"><div><span class="eyebrow">EV Drift</span><h2>Rolling Expectancy (20-Trade Window)</h2></div></div>
+              <canvas id="evDriftCanvas" width="900" height="160"></canvas>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Excursion Analysis</span><h2>MAE / MFE Table</h2></div></div>
+              <div class="table-wrap"><table class="excursion-table" id="maeMfeTable"><thead><tr><th>Symbol</th><th>R</th><th>MAE</th><th>MFE</th><th>Efficiency</th></tr></thead><tbody id="maeMfeRows"></tbody></table></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Risk Intelligence</span><h2>Kelly, RoR, Consistency</h2></div></div>
+              <div class="risk-metric-grid" id="riskMetrics"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Streaks</span><h2>Win / Loss Sequences</h2></div></div>
+              <div id="streakPanel" class="streak-row"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Session Performance</span><h2>By Time of Day</h2></div></div>
+              <div id="sessionPanel" class="metric-stack"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Day of Week</span><h2>Mon–Fri Expectancy</h2></div></div>
+              <div id="dowPanel" class="heatmap-grid"></div>
+            </section>
+            <section class="panel wide">
+              <div class="panel-header"><div><span class="eyebrow">Diagnostics</span><h2>Mode and Setup Attribution</h2></div></div>
+              <div id="attributionPanel" class="attribution-grid"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="dailyJournal" class="view">
+          <div class="daily-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Daily Journal</span>
+                  <h2>Calendar Ledger</h2>
+                </div>
+                <input id="dailyDate" type="date" />
+              </div>
+              <div id="journalCalendar" class="journal-calendar"></div>
+              <div id="journalStats" class="metric-stack calendar-stats"></div>
+            </section>
+
+            <form id="dailyJournalForm" class="panel journal-editor">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Private Page</span>
+                  <h2 id="dailyEntryTitle">Today</h2>
+                </div>
+                <button class="primary-btn" type="submit">Save Day</button>
+              </div>
+              <div class="form-grid">
+                <label>Mood<select name="mood"><option>Clear</option><option>Calm</option><option>Focused</option><option>Restless</option><option>Heavy</option><option>Grateful</option><option>Driven</option></select></label>
+                <label>Energy<select name="energy"><option>High</option><option>Stable</option><option>Low</option><option>Volatile</option></select></label>
+                <label>Tags<input name="tags" placeholder="health, family, work, discipline, idea" /></label>
+                <label>Word Goal<input name="wordGoal" type="number" value="300" min="0" /></label>
+                <label class="full">Morning Intention<textarea name="intention" placeholder="What kind of person am I practicing being today?"></textarea></label>
+                <label class="full">Daily Log<textarea name="body" placeholder="Events, observations, feelings, patterns, conversations, and things you noticed."></textarea></label>
+                <label class="full">Evening Reflection<textarea name="reflection" placeholder="What mattered, what repeated, what changed, what needs attention tomorrow?"></textarea></label>
+                <label class="full">Gratitude / Wins<textarea name="gratitude" placeholder="Small wins, gratitude, evidence of progress."></textarea></label>
+                <label class="full">Images<input id="dailyImages" type="file" accept="image/*" multiple /></label>
+              </div>
+            </form>
+
+            <section class="panel wide">
+              <div class="panel-header"><div><span class="eyebrow">Journal Intelligence</span><h2>Weekly / Monthly Life Review</h2></div></div>
+              <div id="dailyReviewOutput" class="review-output"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="accounts" class="view">
+          <div class="split-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Prop / Broker Accounts</span>
+                  <h2>Account Statistics Import</h2>
+                </div>
+              </div>
+              <form id="accountForm" class="form-grid single">
+                <label>Account Name<input name="name" required placeholder="FTMO Challenge / Topstep / Main MT5" /></label>
+                <label>Platform<select name="platform"><option>MT5</option><option>MT4</option><option>cTrader</option><option>Tradovate</option><option>Rithmic</option><option>DXtrade</option><option>TradeLocker</option><option>Prop Website CSV</option><option>Manual</option></select></label>
+                <label>Phase<input name="phase" placeholder="Challenge, Funded, Evaluation, Live" /></label>
+                <label>Balance<input name="balance" type="number" step="0.01" value="0" /></label>
+                <label>Equity<input name="equity" type="number" step="0.01" value="0" /></label>
+                <label>Daily Loss Limit<input name="dailyLossLimit" type="number" step="0.01" value="0" /></label>
+                <label>Max Drawdown Limit<input name="maxDrawdownLimit" type="number" step="0.01" value="0" /></label>
+                <label>Profit Target<input name="profitTarget" type="number" step="0.01" value="0" /></label>
+                <label class="full">Connection Notes<textarea name="notes" placeholder="Paste prop rules, payout status, login-free export steps, or account constraints."></textarea></label>
+                <div class="form-actions"><button class="primary-btn" type="submit">Save Account</button></div>
+              </form>
+              <div class="import-box">
+                <label class="file-drop">Import MT5 / Prop CSV<input id="accountCsvInput" type="file" accept=".csv,text/csv" /></label>
+                <p class="microcopy">Free connection path: export account/trade history from MT5 or the prop dashboard as CSV/HTML, then import it here. Direct website login sync needs a secure backend or official API, so this local version never asks for credentials.</p>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Account Blotter</span><h2>Rules, Buffers, Trajectory</h2></div></div>
+              <div id="accountList" class="card-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="playbooks" class="view">
+          <div class="split-grid">
+            <form id="playbookForm" class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Playbook Lab</span><h2>Strategy Blueprint</h2></div></div>
+              <div class="form-grid single">
+                <label>Name<input name="name" required placeholder="Opening Drive VWAP Reclaim" /></label>
+                <label>Setup Class<input name="setupClass" placeholder="Momentum / Reversal / Mean Reversion" /></label>
+                <label>Market Modes<input name="marketModes" placeholder="Stocks, Futures" /></label>
+                <label>Thesis<textarea name="thesis" placeholder="Why this edge should exist"></textarea></label>
+                <label>Entry Rules<textarea name="entryRules" placeholder="Trigger, confirmation, liquidity condition"></textarea></label>
+                <label>Invalidation<textarea name="invalidationRules" placeholder="Where the thesis is wrong"></textarea></label>
+                <label>Management Rules<textarea name="managementRules" placeholder="Scale, trail, hold, or scratch conditions"></textarea></label>
+                <label>Kill Switch<textarea name="killSwitch" placeholder="Conditions that prohibit taking this setup"></textarea></label>
+              </div>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Playbook</button></div>
+            </form>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Strategy Inventory</span><h2>Playbook Analytics</h2></div></div>
+              <div id="playbookList" class="card-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="ideas" class="view">
+          <div class="split-grid">
+            <form id="ideaForm" class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Ideas or Thoughts</span><h2>Chart-Side Capture</h2></div></div>
+              <div class="form-grid single">
+                <label>Title<input name="title" required placeholder="Liquidity thought, setup idea, market read" /></label>
+                <label>Market / Symbol<input name="symbol" placeholder="NQ, BTC, EURUSD, AAPL" /></label>
+                <label>Thought<textarea name="body" required placeholder="Write the idea exactly as it clicked while watching the chart."></textarea></label>
+                <label>Images<input id="ideaImages" type="file" accept="image/*" multiple /></label>
+              </div>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Thought</button></div>
+            </form>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Clean Desk</span><h2>Thought Archive</h2></div></div>
+              <div id="ideaList" class="card-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="psychology" class="view">
+          <div class="dashboard-grid">
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Trader State</span><h2>Tilt Index</h2></div></div>
+              <div id="tiltPanel" class="hero-number"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Bias Ledger</span><h2>Mistake Taxonomy</h2></div></div>
+              <div id="mistakePanel" class="tag-cloud"></div>
+            </section>
+            <section class="panel wide">
+              <div class="panel-header"><div><span class="eyebrow">Behavioral Audit</span><h2>Discipline by Outcome</h2></div></div>
+              <div id="disciplinePanel" class="metric-stack"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="notifications" class="view">
+          <div class="news-layout">
+            <!-- Economic Calendar -->
+            <section class="panel news-calendar-panel">
+              <div class="panel-header">
+                <div><span class="eyebrow">Economic Calendar</span><h2>Market Events — Live</h2></div>
+                <span class="status-pill live-pill">● LIVE</span>
+              </div>
+              <div class="tv-calendar-wrap">
+                <iframe src="https://www.tradingview.com/embed-widget/events/?locale=en#%7B%22colorTheme%22%3A%22dark%22%2C%22isTransparent%22%3Atrue%2C%22width%22%3A%22100%25%22%2C%22height%22%3A%22100%25%22%2C%22importanceFilter%22%3A%22-1%2C0%2C1%22%2C%22currencyFilter%22%3A%22USD%2CEUR%2CGBP%2CJPY%2CAUD%2CCAD%2CCHF%22%7D"
+                  width="100%" height="480" frameborder="0" allowtransparency="true"
+                  title="TradingView Economic Calendar" loading="lazy"
+                  style="border:none;border-radius:6px;"></iframe>
+              </div>
+            </section>
+
+            <!-- Live News Feed -->
+            <section class="panel news-feed-panel">
+              <div class="panel-header">
+                <div><span class="eyebrow">News Feed</span><h2>Real-Time Signals</h2></div>
+                <div style="display:flex;gap:8px;">
+                  <button id="refreshNewsBtn" class="secondary-btn" style="min-height:30px;padding:0 12px;font-size:12px;">Refresh</button>
+                  <button id="aiNewsDigestBtn" class="primary-btn" style="min-height:30px;padding:0 12px;font-size:12px;">AI Digest</button>
+                </div>
+              </div>
+              <div id="newsFeed" class="news-feed-list">
+                <div class="empty-state">Click Refresh to pull live financial news.</div>
+              </div>
+            </section>
+
+            <!-- Alert Engine -->
+            <section class="panel news-alerts-panel">
+              <div class="panel-header"><div><span class="eyebrow">Desktop Alerts</span><h2>Alert Engine</h2></div></div>
+              <div class="vault-actions" style="margin-bottom:14px;">
+                <button id="enableNotificationsBtn" class="primary-btn">Enable Alerts</button>
+                <button id="testNotificationBtn" class="secondary-btn">Test</button>
+              </div>
+              <form id="alertSettingsForm" class="form-grid single alert-form">
+                <label>News Keywords<input name="newsKeywords" placeholder="FOMC OR CPI OR NFP OR Fed" /></label>
+                <label>Account Buffer Alert ($)<input name="minAccountBuffer" type="number" step="0.01" value="250" /></label>
+                <label><span><input name="notifyAccountRisk" type="checkbox" checked /> Account risk alerts</span></label>
+                <label><span><input name="notifyBigNews" type="checkbox" checked /> Breaking news alerts</span></label>
+                <div class="form-actions"><button class="primary-btn" type="submit">Save Rules</button></div>
+              </form>
+              <div id="alertTape" class="card-list" style="margin-top:14px;"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="review" class="view">
+          <div class="capture-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <span class="eyebrow">Review Center</span>
+                  <h2>In-Depth Performance Report</h2>
+                </div>
+                <div class="topbar-actions">
+                  <select id="reviewPeriod" class="field-input">
+                    <option value="trade">Per Trade</option>
+                    <option value="week">Weekly</option>
+                    <option value="month">Monthly</option>
+                  </select>
+                  <input id="reviewDate" type="date" />
+                  <button id="generateReviewBtn" class="primary-btn">Generate Review</button>
+                </div>
+              </div>
+              <div id="reviewOutput" class="review-output"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Month Heatmap</span><h2>Daily P/L Calendar</h2></div></div>
+              <div style="display:flex;gap:8px;margin-bottom:10px;">
+                <input id="calHeatmapMonth" type="month" style="height:36px;" />
+              </div>
+              <div id="profitCalendar" class="profit-cal-grid"></div>
+            </section>
+            <section class="panel wide">
+              <div class="panel-header">
+                <div><span class="eyebrow">Missed Trades</span><h2>Setup Opportunities Not Taken</h2></div>
+              </div>
+              <form id="missedTradeForm" class="form-grid" style="margin-bottom:14px;">
+                <label>Date<input name="date" type="date" /></label>
+                <label>Symbol<input name="symbol" placeholder="NQ, AAPL, EURUSD" /></label>
+                <label>Setup Type<input name="setupType" placeholder="Liquidity sweep, VWAP reclaim…" /></label>
+                <label>Reason Missed<select name="reason"><option>Hesitation</option><option>No trigger</option><option>News risk</option><option>Over-traded</option><option>Rule violation avoided</option><option>Size constraint</option><option>Other</option></select></label>
+                <label class="full">Notes<textarea name="notes" placeholder="What was the setup, why did you not take it, and what did it do?"></textarea></label>
+                <div class="form-actions"><button class="primary-btn" type="submit">Log Missed Trade</button></div>
+              </form>
+              <div id="missedTradeList" class="card-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="ai" class="view">
+          <div class="ai-layout">
+            <!-- Left: Config -->
+            <aside class="ai-config-panel panel">
+              <div class="panel-header"><div><span class="eyebrow">AI Core</span><h2>Intelligence Engine</h2></div></div>
+
+              <div class="ai-provider-tabs" id="aiProviderTabs">
+                <button class="ai-tab active" data-provider="gemini">Gemini</button>
+                <button class="ai-tab" data-provider="openai">OpenAI</button>
+                <button class="ai-tab" data-provider="anthropic">Claude</button>
+                <button class="ai-tab" data-provider="custom">Custom</button>
+              </div>
+
+              <form id="aiSettingsForm" class="form-grid single" style="margin-top:14px;">
+                <input type="hidden" name="provider" value="gemini" />
+                <label id="aiKeyLabel">Gemini API Key<input name="apiKey" type="password" placeholder="AIza…" autocomplete="off" /></label>
+                <label id="aiModelLabel">Model<input name="model" value="gemini-2.5-flash" /></label>
+                <label id="aiEndpointWrap" style="display:none;">Endpoint URL<input name="customEndpoint" placeholder="https://your-api/v1/chat/completions" /></label>
+                <p class="microcopy">Keys stored in your browser only. Never sent to any BlackLedger server.</p>
+                <div class="form-actions"><button class="primary-btn" type="submit">Save Settings</button></div>
+              </form>
+
+              <div class="ai-mode-grid">
+                <p class="eyebrow" style="grid-column:1/-1;margin-bottom:8px;">Analysis Modes</p>
+                <button class="ai-mode-btn active" data-mode="trade_review">Trade Review</button>
+                <button class="ai-mode-btn" data-mode="pattern">Pattern Detect</button>
+                <button class="ai-mode-btn" data-mode="psychology">Psychology Audit</button>
+                <button class="ai-mode-btn" data-mode="risk">Risk Check</button>
+                <button class="ai-mode-btn" data-mode="playbook">Playbook Coach</button>
+                <button class="ai-mode-btn" data-mode="free">Free Chat</button>
+              </div>
+
+              <div style="margin-top:14px;">
+                <p class="eyebrow" style="margin-bottom:8px;">Data Context</p>
+                <div class="ai-context-checks">
+                  <label class="ai-ctx-label"><input type="checkbox" id="ctxTrades" checked /> Last 80 Trades</label>
+                  <label class="ai-ctx-label"><input type="checkbox" id="ctxPlaybooks" /> Playbooks</label>
+                  <label class="ai-ctx-label"><input type="checkbox" id="ctxPsychology" /> Psychology</label>
+                  <label class="ai-ctx-label"><input type="checkbox" id="ctxJournal" /> Daily Journal</label>
+                  <label class="ai-ctx-label"><input type="checkbox" id="ctxAccount" /> Account Stats</label>
+                </div>
+              </div>
+            </aside>
+
+            <!-- Right: Chat -->
+            <section class="ai-chat-panel panel">
+              <div class="panel-header">
+                <div><span class="eyebrow">AI Chat</span><h2 id="aiModeTitle">Trade Review Analyst</h2></div>
+                <button id="aiClearChatBtn" class="secondary-btn" style="min-height:30px;padding:0 12px;font-size:12px;">Clear Chat</button>
+              </div>
+
+              <div id="aiChatHistory" class="ai-chat-history"></div>
+
+              <div class="ai-compose">
+                <textarea id="aiUserInput" placeholder="Ask anything about your trades, psychology, risk, patterns… or describe a specific trade scenario you want analyzed." rows="3"></textarea>
+                <div class="ai-compose-actions">
+                  <span id="aiTypingIndicator" class="ai-typing" style="display:none;">AI is thinking<span class="dots">...</span></span>
+                  <div style="display:flex;gap:8px;margin-left:auto;">
+                    <button id="aiQuickTradeBtn" class="secondary-btn">Analyze Journal</button>
+                    <button id="aiSendBtn" class="primary-btn">Send ↵</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="templates" class="view">
+          <div class="split-grid">
+            <form id="templateForm" class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Editable Properties</span><h2>Template Studio</h2></div></div>
+              <div class="form-grid single">
+                <label>Trade Review Lenses<textarea name="reviewLenses"></textarea></label>
+                <label>Daily Journal Prompts<textarea name="dailyPrompts"></textarea></label>
+                <label>Mode Field Overrides<textarea name="modeFields" placeholder="Futures: Contract, Tick Value, Initial Balance"></textarea></label>
+              </div>
+              <div class="form-actions"><button class="primary-btn" type="submit">Save Templates</button></div>
+            </form>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">How It Works</span><h2>Modify Any Pre-Written Structure</h2></div></div>
+              <div class="review-output">
+                <article class="review-card"><div><strong>Trade Review Lenses</strong><p>One property per line. These become the dimensions used in deeper reviews.</p></div></article>
+                <article class="review-card"><div><strong>Daily Prompts</strong><p>One prompt per line. These guide the daily journal without locking you into a fixed format.</p></div></article>
+                <article class="review-card"><div><strong>Mode Fields</strong><p>Format each line as Mode: Field, Field, Field. Add or remove properties for Stocks, Options, Futures, Forex, Crypto, Prop Firm, or Backtest.</p></div></article>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="settings" class="view">
+          <div class="settings-grid">
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Risk Limits</span><h2>Trading Parameters</h2></div></div>
+              <form id="settingsForm" class="form-grid single">
+                <label>Account Currency<select name="accountCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CAD</option><option>CHF</option></select></label>
+                <label>Risk Per Trade ($)<input name="riskPerTrade" type="number" step="0.01" /></label>
+                <label>Max Daily Loss ($)<input name="maxDailyLoss" type="number" step="0.01" /></label>
+                <label>Max Weekly Loss ($)<input name="maxWeeklyLoss" type="number" step="0.01" /></label>
+                <label>Breakeven Range (R)<input name="breakevenRange" type="number" step="0.01" value="0.1" /></label>
+                <label>Week Starts On<select name="weekStartDay"><option value="1">Monday</option><option value="0">Sunday</option></select></label>
+                <label>Max Losing Streak Alert<input name="maxLosingStreak" type="number" min="1" value="3" /></label>
+                <div class="form-actions"><button class="primary-btn" type="submit">Save Settings</button></div>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Process Scoring</span><h2>Discipline Weights</h2></div></div>
+              <form id="processWeightsForm" class="form-grid single">
+                <p class="microcopy" style="margin-bottom:8px;">Process score = (Checklist × weight) + (Discipline × weight). Weights must sum to 1.0.</p>
+                <label>Checklist Weight (0–1)<input name="checklistWeight" type="number" step="0.05" min="0" max="1" /></label>
+                <label>Discipline Weight (0–1)<input name="disciplineWeight" type="number" step="0.05" min="0" max="1" /></label>
+                <label>Discipline A Score<input name="gradeA" type="number" min="0" max="100" /></label>
+                <label>Discipline B Score<input name="gradeB" type="number" min="0" max="100" /></label>
+                <label>Discipline C Score<input name="gradeC" type="number" min="0" max="100" /></label>
+                <label>Discipline D Score<input name="gradeD" type="number" min="0" max="100" /></label>
+                <label>Discipline F Score<input name="gradeF" type="number" min="0" max="100" /></label>
+                <div class="form-actions"><button class="primary-btn" type="submit">Save Weights</button></div>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Keyboard Shortcuts</span><h2>Quick Reference</h2></div></div>
+              <div class="shortcut-grid">
+                <div class="shortcut-row"><span>New Trade</span><kbd>N</kbd></div>
+                <div class="shortcut-row"><span>Dashboard</span><kbd>D</kbd></div>
+                <div class="shortcut-row"><span>Analytics</span><kbd>A</kbd></div>
+                <div class="shortcut-row"><span>Review</span><kbd>R</kbd></div>
+                <div class="shortcut-row"><span>Playbooks</span><kbd>P</kbd></div>
+                <div class="shortcut-row"><span>Psychology</span><kbd>Y</kbd></div>
+                <div class="shortcut-row"><span>Daily Journal</span><kbd>J</kbd></div>
+                <div class="shortcut-row"><span>Vault</span><kbd>V</kbd></div>
+                <div class="shortcut-row"><span>Undo</span><kbd>Ctrl Z</kbd></div>
+                <div class="shortcut-row"><span>Close Modal</span><kbd>Esc</kbd></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">About</span><h2>BlackLedger</h2></div></div>
+              <div class="review-output">
+                <article class="review-card"><div><strong>Architecture</strong><p>Offline-first, zero-cost. Runs from any static host or local file. Data lives in your browser's localStorage — no server, no account, no subscription.</p></div></article>
+                <article class="review-card"><div><strong>Data Ownership</strong><p>Export JSON backup at any time from the Data Vault. Your journal is portable and private by design.</p></div></article>
+                <article class="review-card"><div><strong>Storage Limit</strong><p>localStorage has ~5MB per origin. Export JSON before you hit 500 trades with screenshots to avoid data loss.</p></div></article>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="vault" class="view">
+          <div class="settings-grid">
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Export</span><h2>Export Your Data</h2></div></div>
+              <div class="vault-actions" style="flex-direction:column;align-items:stretch;gap:10px;">
+                <button id="exportJsonBtn" class="primary-btn">⬇ Full Backup (JSON)</button>
+                <button id="exportCsvBtn" class="secondary-btn">⬇ Trades CSV (Spreadsheet / Excel)</button>
+                <button id="exportExcelBtn" class="secondary-btn">⬇ Excel-Ready CSV (with all fields)</button>
+                <button id="exportNotionBtn" class="secondary-btn">⬇ Notion Import (Markdown)</button>
+                <button id="exportMarkdownBtn" class="secondary-btn">⬇ Markdown Journal</button>
+                <button id="exportPrintBtn" class="secondary-btn">⬇ Print / PDF Report</button>
+              </div>
+              <p class="microcopy" style="margin-top:12px;">CSV exports open directly in Excel, Google Sheets, and Notion's CSV import. JSON can be loaded by any AI for analysis.</p>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Import</span><h2>Restore or Import</h2></div></div>
+              <div class="vault-actions" style="flex-direction:column;align-items:stretch;gap:10px;">
+                <label class="file-drop">⬆ Restore JSON Backup<input id="importJsonInput" type="file" accept="application/json" /></label>
+                <label class="file-drop">⬆ Import CSV Trades<input id="importCsvInput" type="file" accept=".csv,text/csv" /></label>
+                <label class="file-drop">⬆ Import Account CSV<input id="accountCsvInput" type="file" accept=".csv,text/csv" /></label>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Storage Status</span><h2>Local Persistence</h2></div></div>
+              <div id="storagePanel" class="metric-stack"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><div><span class="eyebrow">Danger Zone</span><h2>Data Management</h2></div></div>
+              <div class="vault-actions" style="flex-direction:column;align-items:stretch;gap:10px;">
+                <button id="clearSampleBtn" class="secondary-btn">Clear Sample Data Only</button>
+                <button id="clearDataBtn" class="danger-btn">⚠ Clear All Data</button>
+              </div>
+              <p class="microcopy" style="margin-top:10px;">Export JSON backup before clearing. All data is local — there is no cloud recovery.</p>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="chartTooltip" class="chart-tooltip"></div>
+    <dialog id="tradeDialog" class="trade-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Trade Overview</span>
+          <h2 id="tradeDialogTitle">Execution Detail</h2>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="editTradeBtn" class="secondary-btn">Edit</button>
+          <button id="deleteTradeBtn" class="danger-btn">Delete</button>
+          <button id="closeTradeDialog" class="icon-btn">Close</button>
+        </div>
+      </div>
+      <div id="tradeDialogBody" class="trade-detail" style="overflow-y:auto;max-height:calc(min(820px,100vh - 28px) - 80px);"></div>
+    </dialog>
+
+    <dialog id="editDialog" class="edit-dialog">
+      <div class="modal-header" style="margin-bottom:14px;">
+        <div><span class="eyebrow">Edit Trade</span><h2>Modify Execution Record</h2></div>
+        <button id="closeEditDialog" class="icon-btn">Close</button>
+      </div>
+      <form id="editTradeForm" class="form-grid">
+        <input type="hidden" name="id" />
+        <label>Symbol<input name="symbol" required /></label>
+        <label>Direction<select name="direction"><option>Long</option><option>Short</option><option>Neutral</option></select></label>
+        <label>Date<input name="date" type="date" required /></label>
+        <label>Session<input name="session" /></label>
+        <label>Entry<input name="entryPrice" type="number" step="0.0001" required /></label>
+        <label>Exit<input name="exitPrice" type="number" step="0.0001" required /></label>
+        <label>Stop<input name="stopPrice" type="number" step="0.0001" required /></label>
+        <label>Target<input name="targetPrice" type="number" step="0.0001" /></label>
+        <label>Quantity<input name="quantity" type="number" step="0.0001" required /></label>
+        <label>Fees<input name="fees" type="number" step="0.01" /></label>
+        <label>Trade Outcome<select name="tradeOutcome"><option value="">— Select —</option><option value="Profit">Profit</option><option value="Loss">Loss</option><option value="SL">SL Hit</option><option value="TSL">TSL Triggered</option><option value="Exited">Manually Exited</option><option value="BE">Breakeven</option></select></label>
+        <label>Gross P&amp;L<input name="grossPnlManual" type="number" step="0.01" /></label>
+        <label>MAE<input name="mae" type="number" step="0.01" /></label>
+        <label>MFE<input name="mfe" type="number" step="0.01" /></label>
+        <label>Emotion<select name="emotion"><option>Neutral</option><option>Confident</option><option>Anxious</option><option>FOMO</option><option>Revenge</option><option>Hesitant</option></select></label>
+        <label>Discipline<select name="discipline"><option>A</option><option>B</option><option>C</option><option>D</option><option>F</option></select></label>
+        <label>Checklist %<input name="checklistScore" type="number" min="0" max="100" /></label>
+        <label>Tags<input name="tags" /></label>
+        <label class="full">Mistake Tags<input name="mistakeTags" /></label>
+        <label class="full">Thesis<textarea name="thesis"></textarea></label>
+        <label class="full">Execution Narrative<textarea name="executionNarrative"></textarea></label>
+        <label class="full">Management Narrative<textarea name="managementNarrative"></textarea></label>
+        <label class="full">Lesson<textarea name="lesson"></textarea></label>
+        <div class="form-actions full"><button type="reset" class="secondary-btn">Reset</button><button class="primary-btn" type="submit">Save Changes</button></div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
